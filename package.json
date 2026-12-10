@@ -1,0 +1,19 @@
+{
+  "name": "txon-student-directory",
+  "version": "1.0.0",
+  "description": "Student Directory full-stack web application for the TXON Full Stack Development Internship",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "txon",
+    "student-directory",
+    "express",
+    "vanilla-js"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
