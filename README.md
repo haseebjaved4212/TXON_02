@@ -1,3 +1,5 @@
+![Student Directory — Academic Registry Banner](assets/readme-banner.jpg)
+
 # Student Directory
 
 A full-stack Student Directory application built for the TXON Full Stack Development Internship using Node.js, Express.js, local JSON file storage, HTML5, CSS3, and Vanilla JavaScript.
@@ -15,10 +17,12 @@ A full-stack Student Directory application built for the TXON Full Stack Develop
 - `server.js` — Express application and REST API endpoints (`GET /api/students`, `POST /api/students`)
 - `storage.js` — Safe JSON file initialization, validation, and atomic persistence (`data/students.json`)
 - `public/index.html` — Semantic HTML5 layout
+- `public/favicon.jpg` — Application favicon icon
 - `public/css/styles.css` — Sophisticated Maroon design tokens and responsive styling
 - `public/js/api.js` — Fetch API client helpers
 - `public/js/render.js` — Pure DOM rendering utilities
 - `public/js/app.js` — Application state and event handlers
+- `assets/readme-banner.jpg` — Project README banner
 
 ## Getting Started
 
