@@ -104,34 +104,12 @@
         <p id="roster-meta" class="roster-meta" aria-live="polite"></p>
       </div>
 
-      <div id="loading-state" class="state-panel" role="status" aria-live="polite" hidden>
-        <p class="state-title">Loading student directory…</p>
-        <p class="state-description">Retrieving current enrollment records.</p>
+      <div id="roster-content" class="roster-content">
+        <div id="loading-state" class="state-panel" role="status" aria-live="polite">
+          <p class="state-title">Loading student directory…</p>
+          <p class="state-description">Retrieving current enrollment records.</p>
+        </div>
       </div>
-
-      <div id="error-state" class="state-panel state-panel-error" role="alert" hidden>
-        <p class="state-title">Unable to load students</p>
-        <p id="error-state-message" class="state-description">A connection error occurred while fetching records.</p>
-        <button type="button" id="retry-load-btn" class="btn btn-secondary">Try Again</button>
-      </div>
-
-      <div id="empty-state" class="state-panel" hidden>
-        <p class="state-title">No students registered yet</p>
-        <p class="state-description">
-          The directory is currently empty. Add your first student to begin building the roster.
-        </p>
-        <button type="button" id="empty-add-btn" class="btn btn-primary">Add First Student</button>
-      </div>
-
-      <div id="no-results-state" class="state-panel" hidden>
-        <p class="state-title">No matching students found</p>
-        <p id="no-results-message" class="state-description">
-          No student names matched your search query.
-        </p>
-        <button type="button" id="reset-search-btn" class="btn btn-secondary">Clear Search</button>
-      </div>
-
-      <ul id="student-list" class="student-grid" aria-label="List of students"></ul>
     </section>
   </main>
 

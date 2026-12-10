@@ -84,16 +84,127 @@ export function createStudentCard(student, isNew = false) {
 }
 
 /**
+ * Creates a reusable state panel DOM element.
+ * @param {object} config
+ * @returns {HTMLDivElement}
+ */
+function createStatePanel({ id, className = 'state-panel', role, ariaLive, title, descriptionId, description, buttonId, buttonClass, buttonText }) {
+  const panel = document.createElement('div');
+  panel.id = id;
+  panel.className = className;
+  if (role) {
+    panel.setAttribute('role', role);
+  }
+  if (ariaLive) {
+    panel.setAttribute('aria-live', ariaLive);
+  }
+
+  const titleEl = document.createElement('p');
+  titleEl.className = 'state-title';
+  titleEl.textContent = title;
+  panel.appendChild(titleEl);
+
+  const descEl = document.createElement('p');
+  if (descriptionId) {
+    descEl.id = descriptionId;
+  }
+  descEl.className = 'state-description';
+  descEl.textContent = description;
+  panel.appendChild(descEl);
+
+  if (buttonId && buttonText) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = buttonId;
+    btn.className = buttonClass;
+    btn.textContent = buttonText;
+    panel.appendChild(btn);
+  }
+
+  return panel;
+}
+
+const loadingPanel = createStatePanel({
+  id: 'loading-state',
+  role: 'status',
+  ariaLive: 'polite',
+  title: 'Loading student directory…',
+  description: 'Retrieving current enrollment records.'
+});
+
+const errorPanel = createStatePanel({
+  id: 'error-state',
+  className: 'state-panel state-panel-error',
+  role: 'alert',
+  title: 'Unable to load students',
+  descriptionId: 'error-state-message',
+  description: 'A connection error occurred while fetching records.',
+  buttonId: 'retry-load-btn',
+  buttonClass: 'btn btn-secondary',
+  buttonText: 'Try Again'
+});
+
+const emptyPanel = createStatePanel({
+  id: 'empty-state',
+  title: 'No students registered yet',
+  description: 'The directory is currently empty. Add your first student to begin building the roster.',
+  buttonId: 'empty-add-btn',
+  buttonClass: 'btn btn-primary',
+  buttonText: 'Add First Student'
+});
+
+const noResultsPanel = createStatePanel({
+  id: 'no-results-state',
+  title: 'No matching students found',
+  descriptionId: 'no-results-message',
+  description: 'No student names matched your search query.',
+  buttonId: 'reset-search-btn',
+  buttonClass: 'btn btn-secondary',
+  buttonText: 'Clear Search'
+});
+
+const studentListEl = document.createElement('ul');
+studentListEl.id = 'student-list';
+studentListEl.className = 'student-grid';
+studentListEl.setAttribute('aria-label', 'List of students');
+
+/**
+ * Resolves the single mutually exclusive directory state.
+ * @param {object} state
+ * @returns {'loading' | 'error' | 'empty' | 'no-results' | 'students'}
+ */
+export function resolveDirectoryViewState(state) {
+  if (state.isLoading) {
+    return 'loading';
+  }
+
+  if (state.loadError) {
+    return 'error';
+  }
+
+  if (!Array.isArray(state.students) || state.students.length === 0) {
+    return 'empty';
+  }
+
+  if (state.filteredStudents.length === 0) {
+    return 'no-results';
+  }
+
+  return 'students';
+}
+
+/**
  * Updates the total student count indicator and roster summary line.
  * @param {object} elements
+ * @param {'loading' | 'error' | 'empty' | 'no-results' | 'students'} viewState
  * @param {number} totalCount
  * @param {number} visibleCount
  * @param {string} searchQuery
  */
-export function renderDirectoryCounts(elements, totalCount, visibleCount, searchQuery) {
-  elements.totalCount.textContent = String(totalCount);
+export function renderDirectoryCounts(elements, viewState, totalCount, visibleCount, searchQuery) {
+  elements.totalCount.textContent = viewState === 'error' ? '0' : String(totalCount);
 
-  if (totalCount === 0) {
+  if (viewState === 'loading' || viewState === 'error' || totalCount === 0) {
     elements.rosterMeta.textContent = '';
     return;
   }
@@ -111,60 +222,56 @@ export function renderDirectoryCounts(elements, totalCount, visibleCount, search
 }
 
 /**
- * Renders the student directory state (loading, error, empty, no-results, or list).
+ * Renders the single active directory state into #roster-content.
+ * Ensures loading, error, empty, no-results, and student list states are mutually exclusive.
  * @param {object} elements
  * @param {object} state
  */
 export function renderDirectory(elements, state) {
-  const {
-    students,
-    filteredStudents,
-    searchQuery,
-    isLoading,
-    loadError,
-    highlightedId
-  } = state;
+  const viewState = resolveDirectoryViewState(state);
 
   renderDirectoryCounts(
     elements,
-    students.length,
-    filteredStudents.length,
-    searchQuery
+    viewState,
+    state.students.length,
+    state.filteredStudents.length,
+    state.searchQuery
   );
 
-  elements.loadingState.hidden = !isLoading;
-  elements.errorState.hidden = true;
-  elements.emptyState.hidden = true;
-  elements.noResultsState.hidden = true;
-  elements.studentList.replaceChildren();
+  switch (viewState) {
+    case 'loading':
+      elements.rosterContent.replaceChildren(loadingPanel);
+      break;
 
-  if (isLoading) {
-    return;
-  }
+    case 'error': {
+      const errorMessageEl = errorPanel.querySelector('#error-state-message');
+      errorMessageEl.textContent = state.loadError;
+      elements.rosterContent.replaceChildren(errorPanel);
+      break;
+    }
 
-  if (loadError) {
-    elements.errorStateMessage.textContent = loadError;
-    elements.errorState.hidden = false;
-    return;
-  }
+    case 'empty':
+      elements.rosterContent.replaceChildren(emptyPanel);
+      break;
 
-  if (students.length === 0) {
-    elements.emptyState.hidden = false;
-    return;
-  }
+    case 'no-results': {
+      const noResultsMessageEl = noResultsPanel.querySelector('#no-results-message');
+      noResultsMessageEl.textContent = `No students match "${state.searchQuery.trim()}".`;
+      elements.rosterContent.replaceChildren(noResultsPanel);
+      break;
+    }
 
-  if (filteredStudents.length === 0) {
-    elements.noResultsMessage.textContent = `No students match "${searchQuery.trim()}".`;
-    elements.noResultsState.hidden = false;
-    return;
+    case 'students': {
+      const fragment = document.createDocumentFragment();
+      for (const student of state.filteredStudents) {
+        const isNew = Boolean(state.highlightedId && student.id === state.highlightedId);
+        fragment.appendChild(createStudentCard(student, isNew));
+      }
+      studentListEl.replaceChildren(fragment);
+      elements.rosterContent.replaceChildren(studentListEl);
+      break;
+    }
   }
-
-  const fragment = document.createDocumentFragment();
-  for (const student of filteredStudents) {
-    const isNew = Boolean(highlightedId && student.id === highlightedId);
-    fragment.appendChild(createStudentCard(student, isNew));
-  }
-  elements.studentList.appendChild(fragment);
 }
 
 /**

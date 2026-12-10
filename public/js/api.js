@@ -8,10 +8,12 @@ const STUDENTS_API_URL = '/api/students';
  */
 async function parseApiResponse(response, fallbackMessage) {
   let payload = null;
+  let parseFailed = false;
+
   try {
     payload = await response.json();
   } catch {
-    payload = null;
+    parseFailed = true;
   }
 
   if (!response.ok) {
@@ -20,6 +22,10 @@ async function parseApiResponse(response, fallbackMessage) {
         ? payload.error
         : fallbackMessage;
     throw new Error(message);
+  }
+
+  if (parseFailed) {
+    throw new Error('Server returned an invalid JSON response.');
   }
 
   return payload;
@@ -32,6 +38,7 @@ async function parseApiResponse(response, fallbackMessage) {
 export async function fetchStudents() {
   const response = await fetch(STUDENTS_API_URL, {
     method: 'GET',
+    cache: 'no-store',
     headers: { Accept: 'application/json' }
   });
 

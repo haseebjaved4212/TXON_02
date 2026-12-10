@@ -3,7 +3,10 @@ const path = require('path');
 const crypto = require('crypto');
 
 const DATA_DIR = path.join(__dirname, 'data');
-const STUDENTS_FILE = path.join(DATA_DIR, 'students.json');
+const STUDENTS_FILE = process.env.STUDENTS_FILE
+  ? path.resolve(process.env.STUDENTS_FILE)
+  : path.join(DATA_DIR, 'students.json');
+const TARGET_DIR = path.dirname(STUDENTS_FILE);
 const MAX_NAME_LENGTH = 100;
 
 // Serialize file writes to prevent race conditions under concurrent requests.
@@ -14,7 +17,7 @@ let writeQueue = Promise.resolve();
  * @returns {Promise<void>}
  */
 async function ensureStorageFile() {
-  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.mkdir(TARGET_DIR, { recursive: true });
 
   try {
     await fs.access(STUDENTS_FILE);
@@ -46,7 +49,16 @@ async function getAllStudents() {
   await ensureStorageFile();
   const raw = await fs.readFile(STUDENTS_FILE, 'utf8');
   const students = JSON.parse(raw);
-  return Array.isArray(students) ? students : [];
+  if (!Array.isArray(students)) {
+    return [];
+  }
+  return students.filter(
+    (student) =>
+      student &&
+      typeof student === 'object' &&
+      typeof student.name === 'string' &&
+      student.name.trim().length > 0
+  );
 }
 
 /**

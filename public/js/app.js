@@ -4,28 +4,19 @@ import { renderDirectory, renderFormFeedback } from './render.js';
 const elements = {
   totalCount: document.getElementById('total-count'),
   rosterMeta: document.getElementById('roster-meta'),
+  rosterContent: document.getElementById('roster-content'),
   addForm: document.getElementById('add-student-form'),
   nameInput: document.getElementById('student-name-input'),
   addButton: document.getElementById('add-student-btn'),
   formFeedback: document.getElementById('form-feedback'),
   searchInput: document.getElementById('search-input'),
-  clearSearchBtn: document.getElementById('clear-search-btn'),
-  loadingState: document.getElementById('loading-state'),
-  errorState: document.getElementById('error-state'),
-  errorStateMessage: document.getElementById('error-state-message'),
-  retryLoadBtn: document.getElementById('retry-load-btn'),
-  emptyState: document.getElementById('empty-state'),
-  emptyAddBtn: document.getElementById('empty-add-btn'),
-  noResultsState: document.getElementById('no-results-state'),
-  noResultsMessage: document.getElementById('no-results-message'),
-  resetSearchBtn: document.getElementById('reset-search-btn'),
-  studentList: document.getElementById('student-list')
+  clearSearchBtn: document.getElementById('clear-search-btn')
 };
 
 const state = {
   students: [],
   searchQuery: '',
-  isLoading: true,
+  isLoading: false,
   isSubmitting: false,
   loadError: '',
   highlightedId: null
@@ -34,7 +25,7 @@ const state = {
 let highlightTimerId = null;
 
 function getFilteredStudents() {
-  const query = state.searchQuery.trim().toLowerCase();
+  const query = state.searchQuery.trim().replace(/\s+/g, ' ').toLowerCase();
   if (!query) {
     return state.students;
   }
@@ -72,13 +63,20 @@ function highlightNewStudent(studentId) {
 }
 
 async function loadDirectory() {
+  if (state.isLoading) {
+    return;
+  }
+
   state.isLoading = true;
   state.loadError = '';
   updateView();
 
   try {
-    state.students = await fetchStudents();
+    const students = await fetchStudents();
+    state.students = students;
+    state.loadError = '';
   } catch (err) {
+    state.students = [];
     state.loadError = err.message || 'Unable to load student records.';
   } finally {
     state.isLoading = false;
@@ -114,10 +112,8 @@ async function handleAddStudent(event) {
     state.loadError = '';
 
     // Clear search if the newly added student would otherwise be hidden from view.
-    if (
-      state.searchQuery.trim() &&
-      !newStudent.name.toLowerCase().includes(state.searchQuery.trim().toLowerCase())
-    ) {
+    const activeQuery = state.searchQuery.trim().replace(/\s+/g, ' ').toLowerCase();
+    if (activeQuery && !newStudent.name.toLowerCase().includes(activeQuery)) {
       state.searchQuery = '';
       elements.searchInput.value = '';
     }
@@ -157,6 +153,21 @@ function clearSearch() {
   elements.searchInput.focus();
 }
 
+function handleRosterActionClick(event) {
+  const actionBtn = event.target.closest('button');
+  if (!actionBtn) {
+    return;
+  }
+
+  if (actionBtn.id === 'retry-load-btn') {
+    loadDirectory();
+  } else if (actionBtn.id === 'empty-add-btn') {
+    elements.nameInput.focus();
+  } else if (actionBtn.id === 'reset-search-btn') {
+    clearSearch();
+  }
+}
+
 function wireEvents() {
   elements.addForm.addEventListener('submit', handleAddStudent);
 
@@ -168,12 +179,7 @@ function wireEvents() {
 
   elements.searchInput.addEventListener('input', handleSearchInput);
   elements.clearSearchBtn.addEventListener('click', clearSearch);
-  elements.resetSearchBtn.addEventListener('click', clearSearch);
-  elements.retryLoadBtn.addEventListener('click', loadDirectory);
-
-  elements.emptyAddBtn.addEventListener('click', () => {
-    elements.nameInput.focus();
-  });
+  elements.rosterContent.addEventListener('click', handleRosterActionClick);
 }
 
 wireEvents();
